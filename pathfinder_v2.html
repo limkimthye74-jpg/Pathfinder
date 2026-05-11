@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PathFinder — Your choices shape your journey</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f0;min-height:100vh;color:#111}
+.screen{display:none;padding:1.5rem;min-height:100vh}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.card{background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:1.5rem;width:100%;max-width:500px}
+.card-wide{background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:1.5rem;width:100%}
+h1{font-size:24px;font-weight:600;color:#111;margin-bottom:4px}
+h2{font-size:17px;font-weight:600;color:#111;margin-bottom:1rem}
+h3{font-size:15px;font-weight:600;color:#111;margin-bottom:0.5rem}
+p{font-size:14px;color:#666;line-height:1.6}
+input,textarea{width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,.2);border-radius:8px;font-size:14px;margin-top:4px;background:#fff;color:#111;font-family:inherit;resize:none}
+input:focus,textarea:focus{outline:none;border-color:#185FA5;box-shadow:0 0 0 2px rgba(24,95,165,.15)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 18px;border:1px solid rgba(0,0,0,.2);border-radius:8px;background:transparent;color:#111;font-size:14px;cursor:pointer;transition:all .15s;font-family:inherit;font-weight:500}
+.btn:hover{background:#f0f0ea}
+.btn-primary{background:#185FA5;color:#fff;border-color:#185FA5}
+.btn-primary:hover{background:#0C447C}
+.btn-yes{background:#C62828;color:#fff;border-color:#C62828;font-size:17px;font-weight:600;padding:18px 0;border-radius:12px;width:100%;margin-bottom:12px;cursor:pointer;transition:background .15s;font-family:inherit}
+.btn-yes:hover{background:#A32D2D}
+.btn-no{background:#1a1a1a;color:#fff;border-color:#1a1a1a;font-size:17px;font-weight:600;padding:18px 0;border-radius:12px;width:100%;cursor:pointer;transition:background .15s;font-family:inherit}
+.btn-no:hover{background:#333}
+.label{font-size:12px;color:#666;margin-bottom:2px;display:block;font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+.field{margin-bottom:1rem}
+.progress-bar{height:5px;background:#eee;border-radius:3px;margin:0.75rem 0}
+.progress-fill{height:5px;background:#185FA5;border-radius:3px;transition:width .4s}
+.step-indicator{font-size:12px;color:#999;text-align:center;margin-bottom:0.25rem;letter-spacing:.3px;text-transform:uppercase}
+.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:1rem 0}
+.metric-card{background:#f5f5f0;border-radius:10px;padding:1rem;text-align:center}
+.metric-num{font-size:32px;font-weight:600;color:#111}
+.metric-label{font-size:11px;color:#888;margin-top:2px;text-transform:uppercase;letter-spacing:.3px}
+.participant-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.07)}
+.avatar{width:36px;height:36px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#0C447C;flex-shrink:0}
+.journey-path{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.journey-stop{font-size:11px;padding:2px 8px;border-radius:5px;font-weight:600}
+.status-badge{font-size:11px;padding:2px 8px;border-radius:5px;flex-shrink:0;font-weight:500}
+.status-done{background:#EAF3DE;color:#27500A}
+.status-live{background:#FFF3CD;color:#856404}
+.tabs{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.tab{padding:6px 16px;border-radius:7px;font-size:13px;cursor:pointer;border:1px solid rgba(0,0,0,.15);background:transparent;color:#666;font-family:inherit;font-weight:500}
+.tab.active{background:#185FA5;color:#fff;border-color:#185FA5}
+.scroll-list{max-height:380px;overflow-y:auto}
+.host-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:8px;flex-wrap:wrap}
+.result-stop{display:flex;align-items:center;gap:10px;font-size:14px;color:#555;margin-bottom:8px}
+.q-input-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
+.q-num{width:28px;height:28px;border-radius:50%;background:#185FA5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;margin-top:10px}
+.q-preview-row{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.06);font-size:13px}
+.q-preview-num{color:#185FA5;font-weight:600;min-width:24px}
+.divider{height:1px;background:rgba(0,0,0,.08);margin:1.25rem 0}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div style="text-align:center;margin-bottom:1.5rem">
+    <div style="font-size:48px;margin-bottom:8px">🧭</div>
+    <h1>PathFinder</h1>
+    <div style="font-size:13px;color:#999;letter-spacing:.3px;margin-top:2px">Your choices shape your journey</div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <h2>Join as participant</h2>
+    <div class="field">
+      <span class="label">Your name</span>
+      <input type="text" id="p-name" placeholder="e.g. Ahmad Rashid" maxlength="40"/>
+    </div>
+    <div class="field">
+      <span class="label">Session code</span>
+      <input type="text" id="p-code" placeholder="e.g. QUIZ01" maxlength="10" oninput="this.value=this.value.toUpperCase()"/>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:0.5rem" onclick="joinSession()">Start my journey →</button>
+  </div>
+  <div class="card">
+    <h2>Host</h2>
+    <div class="field">
+      <span class="label">Host password</span>
+      <input type="password" id="host-pass" placeholder="Enter host password"/>
+    </div>
+    <button class="btn" style="width:100%;margin-top:0.5rem" onclick="openHost()">Open host panel</button>
+  </div>
+</div>
+
+<!-- WAITING -->
+<div id="screen-waiting" class="screen">
+  <div class="card" style="text-align:center">
+    <div style="font-size:40px;margin-bottom:1rem">⏳</div>
+    <h2 style="text-align:center">Waiting for host</h2>
+    <p>The host hasn't activated the session yet.<br/>Please wait and try again shortly.</p>
+    <p style="margin-top:0.5rem;font-size:13px;color:#999">Session: <strong id="waiting-session"></strong></p>
+    <div style="margin-top:1.5rem;display:flex;gap:8px;justify-content:center">
+      <button class="btn btn-primary" onclick="tryJoinAgain()">↻ Try again</button>
+      <button class="btn" onclick="showHome()">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="screen-quiz" class="screen" style="justify-content:flex-start;padding-top:2rem">
+  <div class="card">
+    <div class="step-indicator" id="q-step">Question 1 of 5</div>
+    <div class="progress-bar"><div class="progress-fill" id="q-progress" style="width:20%"></div></div>
+    <div style="font-size:44px;text-align:center;margin:0.75rem 0" id="q-flag">🌏</div>
+    <div style="font-size:20px;font-weight:600;text-align:center;color:#111;margin-bottom:4px" id="q-country"></div>
+    <div style="font-size:12px;text-align:center;color:#999;margin-bottom:1rem">Your current location</div>
+    <div style="font-size:15px;color:#333;text-align:center;margin:0 0 1.75rem;line-height:1.7;font-weight:500;min-height:48px" id="q-text"></div>
+    <button class="btn-yes" onclick="answer('Y')">✅ &nbsp;YES — Red path</button>
+    <button class="btn-no" onclick="answer('N')">❌ &nbsp;NO — Black path</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result" class="screen">
+  <div class="card" style="text-align:center">
+    <div style="font-size:13px;color:#999;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Your destination</div>
+    <div id="res-flag" style="font-size:56px;margin:0.5rem 0">🏁</div>
+    <div style="font-size:32px;font-weight:700;color:#111;margin:0.5rem 0" id="res-country"></div>
+    <p id="res-name" style="margin-bottom:0.5rem;color:#555"></p>
+    <p style="font-size:13px;color:#999;font-style:italic;margin-bottom:1rem">"Different choices lead to different destinations."</p>
+    <div class="divider"></div>
+    <div style="text-align:left">
+      <div style="font-size:12px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px">Your 5-stop journey</div>
+      <div id="res-journey"></div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:1.5rem;width:100%" onclick="showHome()">Done</button>
+  </div>
+</div>
+
+<!-- HOST PANEL -->
+<div id="screen-host" class="screen" style="justify-content:flex-start;padding-top:1rem;align-items:stretch">
+  <div style="max-width:740px;margin:0 auto;width:100%">
+    <div class="host-header">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+          <span style="font-size:22px">🧭</span>
+          <h1>PathFinder — Host Panel</h1>
+        </div>
+        <p>Set questions and track participant journeys live</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" onclick="refreshDash()">↻ Refresh</button>
+        <button class="btn" onclick="showHome()">✕ Exit</button>
+      </div>
+    </div>
+
+    <!-- Session setup -->
+    <div class="card-wide" style="margin-bottom:1rem">
+      <h2>Session setup</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:1.25rem">
+        <div style="flex:1;min-width:160px">
+          <span class="label">Session code (share with participants)</span>
+          <input type="text" id="host-session-code" placeholder="e.g. QUIZ01" maxlength="10" oninput="this.value=this.value.toUpperCase()" value="QUIZ01"/>
+        </div>
+        <div style="flex:1;min-width:160px">
+          <span class="label">New host password (optional)</span>
+          <input type="text" id="host-new-pass" placeholder="Leave blank to keep current"/>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:4px">Your 5 questions</h3>
+      <p style="color:#888;font-size:13px;margin-bottom:1rem">Frame each as a Yes / No question. Yes = 🔴 Red path, No = ⚫ Black path. Every participant answers all 5.</p>
+      <div id="q-inputs"></div>
+
+      <div style="display:flex;gap:8px;margin-top:0.75rem;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveQuestions()">💾 Save &amp; activate</button>
+        <button class="btn" onclick="loadSavedQuestions()">↻ Reload saved</button>
+        <button class="btn" onclick="clearQuestions()">🗑 Clear</button>
+      </div>
+      <div id="save-status" style="font-size:13px;margin-top:10px"></div>
+    </div>
+
+    <!-- Active questions preview -->
+    <div class="card-wide" style="margin-bottom:1rem" id="q-preview-block">
+      <h2>Active questions</h2>
+      <div id="q-preview-list"></div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="dashboard-grid">
+      <div class="metric-card"><div class="metric-num" id="d-total">0</div><div class="metric-label">Joined</div></div>
+      <div class="metric-card"><div class="metric-num" id="d-done">0</div><div class="metric-label">Completed</div></div>
+      <div class="metric-card"><div class="metric-num" id="d-active">0</div><div class="metric-label">In progress</div></div>
+      <div class="metric-card"><div class="metric-num" id="d-countries">0</div><div class="metric-label">Destinations</div></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" id="tab-participants" onclick="switchTab('participants')">Participants</button>
+      <button class="tab" id="tab-destinations" onclick="switchTab('destinations')">Destinations</button>
+      <button class="tab" id="tab-flow" onclick="switchTab('flow')">Question flow</button>
+    </div>
+    <div id="panel-participants" class="card-wide"><div class="scroll-list" id="participant-list"></div></div>
+    <div id="panel-destinations" class="card-wide" style="display:none"><div id="destination-list"></div></div>
+    <div id="panel-flow" class="card-wide" style="display:none"><div id="flow-list"></div></div>
+
+    <div style="margin-top:1rem;text-align:center">
+      <button class="btn" style="color:#A32D2D;border-color:#A32D2D" onclick="clearAll()">🗑 Clear all participant data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+  BALANCED BINARY TREE — every path is EXACTLY 5 questions deep.
+  32 leaf nodes (2^5 = 32), covering all combinations of Y/N across 5 questions.
+
+  Layer 0 (Q1): SG
+  Layer 1 (Q2): A (Y), B (N)
+  Layer 2 (Q3): AA, AB, BA, BB
+  Layer 3 (Q4): AAA, AAB, ABA, ABB, BAA, BAB, BBA, BBB
+  Layer 4 (Q5): 16 nodes
+  Layer 5 (final): 32 destinations
+
+  Countries assigned to make the journey feel authentic and interesting.
+*/
+
+const TREE = {
+
+  // Q1 — Layer 0
+  SG: { country:"Singapore", flag:"🇸🇬", qIndex:0, Y:"A",  N:"B"  },
+
+  // Q2 — Layer 1
+  A:  { country:"Indonesia", flag:"🇮🇩", qIndex:1, Y:"AA", N:"AB" },
+  B:  { country:"Malaysia",  flag:"🇲🇾", qIndex:1, Y:"BA", N:"BB" },
+
+  // Q3 — Layer 2
+  AA: { country:"Thailand",     flag:"🇹🇭", qIndex:2, Y:"AAA", N:"AAB" },
+  AB: { country:"Vietnam",      flag:"🇻🇳", qIndex:2, Y:"ABA", N:"ABB" },
+  BA: { country:"Italy",        flag:"🇮🇹", qIndex:2, Y:"BAA", N:"BAB" },
+  BB: { country:"Spain",        flag:"🇪🇸", qIndex:2, Y:"BBA", N:"BBB" },
+
+  // Q4 — Layer 3
+  AAA: { country:"Philippines", flag:"🇵🇭", qIndex:3, Y:"AAAA", N:"AAAB" },
+  AAB: { country:"Brunei",      flag:"🇧🇳", qIndex:3, Y:"AABA", N:"AABB" },
+  ABA: { country:"Cambodia",    flag:"🇰🇭", qIndex:3, Y:"ABAA", N:"ABAB" },
+  ABB: { country:"Laos",        flag:"🇱🇦", qIndex:3, Y:"ABBA", N:"ABBB" },
+  BAA: { country:"Portugal",    flag:"🇵🇹", qIndex:3, Y:"BAAA", N:"BAAB" },
+  BAB: { country:"Netherlands", flag:"🇳🇱", qIndex:3, Y:"BABA", N:"BABB" },
+  BBA: { country:"Belgium",     flag:"🇧🇪", qIndex:3, Y:"BBAA", N:"BBAB" },
+  BBB: { country:"Switzerland", flag:"🇨🇭", qIndex:3, Y:"BBBA", N:"BBBB" },
+
+  // Q5 — Layer 4
+  AAAA: { country:"Myanmar",      flag:"🇲🇲", qIndex:4, Y:"D01", N:"D02" },
+  AAAB: { country:"China",        flag:"🇨🇳", qIndex:4, Y:"D03", N:"D04" },
+  AABA: { country:"Japan",        flag:"🇯🇵", qIndex:4, Y:"D05", N:"D06" },
+  AABB: { country:"Korea",        flag:"🇰🇷", qIndex:4, Y:"D07", N:"D08" },
+  ABAA: { country:"India",        flag:"🇮🇳", qIndex:4, Y:"D09", N:"D10" },
+  ABAB: { country:"Pakistan",     flag:"🇵🇰", qIndex:4, Y:"D11", N:"D12" },
+  ABBA: { country:"Bangladesh",   flag:"🇧🇩", qIndex:4, Y:"D13", N:"D14" },
+  ABBB: { country:"Sri Lanka",    flag:"🇱🇰", qIndex:4, Y:"D15", N:"D16" },
+  BAAA: { country:"Austria",      flag:"🇦🇹", qIndex:4, Y:"D17", N:"D18" },
+  BAAB: { country:"Sweden",       flag:"🇸🇪", qIndex:4, Y:"D19", N:"D20" },
+  BABA: { country:"Norway",       flag:"🇳🇴", qIndex:4, Y:"D21", N:"D22" },
+  BABB: { country:"Denmark",      flag:"🇩🇰", qIndex:4, Y:"D23", N:"D24" },
+  BBAA: { country:"Finland",      flag:"🇫🇮", qIndex:4, Y:"D25", N:"D26" },
+  BBAB: { country:"Poland",       flag:"🇵🇱", qIndex:4, Y:"D27", N:"D28" },
+  BBBA: { country:"Greece",       flag:"🇬🇷", qIndex:4, Y:"D29", N:"D30" },
+  BBBB: { country:"Türkiye",      flag:"🇹🇷", qIndex:4, Y:"D31", N:"D32" },
+
+  // FINAL DESTINATIONS — Layer 5 (32 countries, exactly 5 questions each)
+  D01: { country:"Nepal",                flag:"🇳🇵", final:true },
+  D02: { country:"Bhutan",               flag:"🇧🇹", final:true },
+  D03: { country:"Maldives",             flag:"🇲🇻", final:true },
+  D04: { country:"Australia",            flag:"🇦🇺", final:true },
+  D05: { country:"New Zealand",          flag:"🇳🇿", final:true },
+  D06: { country:"United States",        flag:"🇺🇸", final:true },
+  D07: { country:"Canada",               flag:"🇨🇦", final:true },
+  D08: { country:"Mexico",               flag:"🇲🇽", final:true },
+  D09: { country:"Argentina",            flag:"🇦🇷", final:true },
+  D10: { country:"Brazil",               flag:"🇧🇷", final:true },
+  D11: { country:"Chile",                flag:"🇨🇱", final:true },
+  D12: { country:"Peru",                 flag:"🇵🇪", final:true },
+  D13: { country:"Colombia",             flag:"🇨🇴", final:true },
+  D14: { country:"United Kingdom",       flag:"🇬🇧", final:true },
+  D15: { country:"France",               flag:"🇫🇷", final:true },
+  D16: { country:"Germany",              flag:"🇩🇪", final:true },
+  D17: { country:"Russia",               flag:"🇷🇺", final:true },
+  D18: { country:"Saudi Arabia",         flag:"🇸🇦", final:true },
+  D19: { country:"United Arab Emirates", flag:"🇦🇪", final:true },
+  D20: { country:"Qatar",                flag:"🇶🇦", final:true },
+  D21: { country:"Egypt",                flag:"🇪🇬", final:true },
+  D22: { country:"South Africa",         flag:"🇿🇦", final:true },
+  D23: { country:"Kenya",                flag:"🇰🇪", final:true },
+  D24: { country:"Nigeria",              flag:"🇳🇬", final:true },
+  D25: { country:"Morocco",              flag:"🇲🇦", final:true },
+  D26: { country:"Ethiopia",             flag:"🇪🇹", final:true },
+  D27: { country:"Ghana",                flag:"🇬🇭", final:true },
+  D28: { country:"Tanzania",             flag:"🇹🇿", final:true },
+  D29: { country:"Uganda",               flag:"🇺🇬", final:true },
+  D30: { country:"Zimbabwe",             flag:"🇿🇼", final:true },
+  D31: { country:"Fiji",                 flag:"🇫🇯", final:true },
+  D32: { country:"Iceland",              flag:"🇮🇸", final:true },
+};
+
+// ── Questions & state ─────────────────────────────────────────────────────────
+let QUESTIONS = ['','','','',''];
+let HOST_PASS = 'host123';
+let participants = {};
+let currentUser = null, currentState = null, currentSession = 'QUIZ01';
+
+try { participants = JSON.parse(localStorage.getItem('pf2_participants') || '{}'); } catch(e){}
+try { const q = JSON.parse(localStorage.getItem('pf2_questions') || 'null'); if(q && q.length===5) QUESTIONS=q; } catch(e){}
+try { const p = localStorage.getItem('pf2_pass'); if(p) HOST_PASS=p; } catch(e){}
+
+function save(){ try{ localStorage.setItem('pf2_participants', JSON.stringify(participants)); }catch(e){} }
+function saveQ(){ try{ localStorage.setItem('pf2_questions', JSON.stringify(QUESTIONS)); }catch(e){} }
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById('screen-'+id).classList.add('active'); }
+function showHome(){ showScreen('home'); }
+
+// ── Host: build question inputs ───────────────────────────────────────────────
+function buildQInputs(){
+  const el = document.getElementById('q-inputs');
+  el.innerHTML = '';
+  for(let i=0;i<5;i++){
+    const row = document.createElement('div');
+    row.className = 'q-input-row';
+    row.innerHTML = `<div class="q-num">${i+1}</div>
+      <textarea rows="2" id="q-input-${i}" placeholder="Type your Yes/No question ${i+1} here…">${QUESTIONS[i]||''}</textarea>`;
+    el.appendChild(row);
+  }
+}
+
+function loadSavedQuestions(){
+  try{ const q=JSON.parse(localStorage.getItem('pf2_questions')||'null'); if(q) QUESTIONS=q; }catch(e){}
+  buildQInputs();
+  document.getElementById('save-status').textContent='Saved questions reloaded.';
+}
+
+function clearQuestions(){
+  for(let i=0;i<5;i++) document.getElementById('q-input-'+i).value='';
+  document.getElementById('save-status').textContent='';
+}
+
+function saveQuestions(){
+  const qs=[];
+  let empty=0;
+  for(let i=0;i<5;i++){
+    const v=document.getElementById('q-input-'+i).value.trim();
+    qs.push(v);
+    if(!v) empty++;
+  }
+  const code=document.getElementById('host-session-code').value.trim().toUpperCase()||'QUIZ01';
+  const newPass=document.getElementById('host-new-pass').value.trim();
+  if(newPass){ HOST_PASS=newPass; try{localStorage.setItem('pf2_pass',HOST_PASS);}catch(e){} }
+  QUESTIONS=qs; saveQ(); currentSession=code;
+  renderQPreview(); refreshDash();
+  const st=document.getElementById('save-status');
+  if(empty>0){ st.style.color='#856404'; st.textContent='⚠️ Saved with '+empty+' empty question'+(empty>1?'s':'')+'. Participants will see a blank for those.'; }
+  else { st.style.color='#27500A'; st.textContent='✅ Session "'+code+'" is live! Share this code with participants.'; }
+}
+
+function renderQPreview(){
+  const el=document.getElementById('q-preview-list');
+  el.innerHTML=QUESTIONS.map((q,i)=>
+    `<div class="q-preview-row">
+      <span class="q-preview-num" style="color:#185FA5;font-weight:600;min-width:24px">Q${i+1}</span>
+      <span style="color:${q?'#333':'#bbb'}">${q||'(not set)'}</span>
+    </div>`
+  ).join('');
+}
+
+// ── Participant join ──────────────────────────────────────────────────────────
+function joinSession(){
+  const name=document.getElementById('p-name').value.trim();
+  const code=document.getElementById('p-code').value.trim().toUpperCase()||'QUIZ01';
+  if(!name){ alert('Please enter your name'); return; }
+  let qs=QUESTIONS;
+  try{ const q=JSON.parse(localStorage.getItem('pf2_questions')||'null'); if(q) qs=q; }catch(e){}
+  if(!qs||!qs.some(q=>q&&q.trim())){
+    currentSession=code;
+    document.getElementById('waiting-session').textContent=code;
+    showScreen('waiting'); return;
+  }
+  QUESTIONS=qs; currentSession=code;
+  currentUser=name.replace(/\s+/g,'_')+'_'+Date.now();
+  if(!participants[code]) participants[code]={};
+  participants[code][currentUser]={ name, answers:[], current:'SG', done:false, journey:[{country:'Singapore',flag:'🇸🇬',choice:null}] };
+  save(); currentState='SG'; updateQuizScreen(); showScreen('quiz');
+}
+
+function tryJoinAgain(){
+  let qs=QUESTIONS;
+  try{ const q=JSON.parse(localStorage.getItem('pf2_questions')||'null'); if(q) qs=q; }catch(e){}
+  if(!qs||!qs.some(q=>q&&q.trim())){ alert('Questions are not ready yet. Please wait for the host.'); return; }
+  QUESTIONS=qs;
+  const name=document.getElementById('p-name').value.trim();
+  if(!name){ showHome(); return; }
+  currentUser=name.replace(/\s+/g,'_')+'_'+Date.now();
+  if(!participants[currentSession]) participants[currentSession]={};
+  participants[currentSession][currentUser]={ name, answers:[], current:'SG', done:false, journey:[{country:'Singapore',flag:'🇸🇬',choice:null}] };
+  save(); currentState='SG'; updateQuizScreen(); showScreen('quiz');
+}
+
+function getQuestion(node){
+  if(node.qIndex!==undefined) return QUESTIONS[node.qIndex]||'(Question not set)';
+  return '';
+}
+
+function updateQuizScreen(){
+  const node=TREE[currentState]; if(!node) return;
+  const p=participants[currentSession][currentUser];
+  const stepNum=p.answers.length+1;
+  document.getElementById('q-step').textContent='Question '+stepNum+' of 5';
+  document.getElementById('q-progress').style.width=(stepNum/5*100)+'%';
+  document.getElementById('q-flag').textContent=node.flag;
+  document.getElementById('q-country').textContent=node.country;
+  document.getElementById('q-text').textContent=getQuestion(node);
+}
+
+function answer(choice){
+  const p=participants[currentSession][currentUser];
+  const node=TREE[currentState]; if(!node||node.final) return;
+  p.answers.push({from:node.country,choice});
+  const nextKey=node[choice];
+  const nextNode=TREE[nextKey]; if(!nextNode) return;
+  p.journey.push({country:nextNode.country,flag:nextNode.flag,choice});
+  p.current=nextKey; currentState=nextKey;
+  if(nextNode.final){ p.done=true; p.destination=nextNode.country; p.destFlag=nextNode.flag; save(); showResult(nextNode,p); }
+  else { save(); updateQuizScreen(); }
+}
+
+function showResult(node,p){
+  document.getElementById('res-flag').textContent=node.flag;
+  document.getElementById('res-country').textContent=node.country;
+  document.getElementById('res-name').textContent=p.name+', this is where your choices led you.';
+  const jDiv=document.getElementById('res-journey'); jDiv.innerHTML='';
+  p.journey.forEach((stop,i)=>{
+    const isStart=i===0,isYes=stop.choice==='Y';
+    const dotColor=isStart?'#185FA5':isYes?'#C62828':'#1a1a1a';
+    const choiceLabel=isStart?'Start':isYes?'Yes →':'No →';
+    const div=document.createElement('div'); div.className='result-stop';
+    div.innerHTML=`<span style="width:10px;height:10px;border-radius:50%;background:${dotColor};flex-shrink:0;display:inline-block"></span>
+      <span style="color:${dotColor};font-size:12px;font-weight:600;min-width:40px">${choiceLabel}</span>
+      <span>${stop.flag} ${stop.country}</span>`;
+    jDiv.appendChild(div);
+  });
+  showScreen('result');
+}
+
+// ── Host panel ────────────────────────────────────────────────────────────────
+function openHost(){
+  const pass=document.getElementById('host-pass').value;
+  if(pass!==HOST_PASS){ alert('Incorrect password.\nDefault: host123'); return; }
+  buildQInputs(); renderQPreview(); refreshDash(); showScreen('host');
+}
+
+function getAllParticipants(){
+  let all=[];
+  Object.values(participants).forEach(sess=>Object.values(sess).forEach(p=>all.push(p)));
+  return all;
+}
+
+function refreshDash(){
+  const all=getAllParticipants();
+  const done=all.filter(p=>p.done),active=all.filter(p=>!p.done);
+  const destSet=new Set(done.map(p=>p.destination).filter(Boolean));
+  document.getElementById('d-total').textContent=all.length;
+  document.getElementById('d-done').textContent=done.length;
+  document.getElementById('d-active').textContent=active.length;
+  document.getElementById('d-countries').textContent=destSet.size;
+  renderParticipants(all); renderDestinations(done); renderFlow(all);
+}
+
+function renderParticipants(all){
+  const el=document.getElementById('participant-list');
+  if(!all.length){ el.innerHTML='<p style="color:#888;font-size:14px;padding:1rem 0">No participants yet. Share the session code.</p>'; return; }
+  el.innerHTML=all.map(p=>{
+    const initials=p.name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+    const stops=(p.journey||[]).map((s,i)=>{
+      const isStart=i===0,isYes=s.choice==='Y';
+      const bg=isStart?'#E6F1FB':isYes?'#FCEBEB':'#2C2C2A';
+      const col=isStart?'#0C447C':isYes?'#A32D2D':'#D3D1C7';
+      return `<span class="journey-stop" style="background:${bg};color:${col}">${s.flag} ${s.country}</span>`;
+    }).join('');
+    return `<div class="participant-row">
+      <div class="avatar">${initials}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:600;margin-bottom:5px">${p.name}</div>
+        <div class="journey-path">${stops}</div>
+      </div>
+      <span class="status-badge ${p.done?'status-done':'status-live'}">${p.done?'Done':'Active'}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderDestinations(done){
+  const el=document.getElementById('destination-list');
+  if(!done.length){ el.innerHTML='<p style="color:#888;font-size:14px">No completed journeys yet</p>'; return; }
+  const counts={};
+  done.forEach(p=>{ const k=(p.destFlag||'')+' '+(p.destination||'Unknown'); counts[k]=(counts[k]||0)+1; });
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML='<div style="display:flex;flex-direction:column;gap:12px">'+
+    sorted.map(([dest,count])=>{
+      const pct=Math.round(count/done.length*100);
+      return `<div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px">
+          <span style="font-weight:500">${dest}</span>
+          <span style="color:#888">${count} person${count>1?'s':''} · ${pct}%</span>
+        </div>
+        <div style="height:7px;background:#eee;border-radius:4px">
+          <div style="height:7px;background:#185FA5;border-radius:4px;width:${pct}%"></div>
+        </div>
+      </div>`;
+    }).join('')+'</div>';
+}
+
+function renderFlow(all){
+  const el=document.getElementById('flow-list');
+  const qs=QUESTIONS.map((q,i)=>({q:'Q'+(i+1)+': '+(q?q.slice(0,70)+(q.length>70?'…':''):'(not set)'),Y:0,N:0}));
+  all.forEach(p=>{ (p.answers||[]).forEach((a,i)=>{ if(qs[i]) qs[i][a.choice]++; }); });
+  el.innerHTML=qs.map(q=>{
+    const total=q.Y+q.N||1,yPct=Math.round(q.Y/total*100),nPct=100-yPct;
+    return `<div style="margin-bottom:1.25rem">
+      <div style="font-size:13px;font-weight:600;margin-bottom:7px;color:#333">${q.q}</div>
+      <div style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:5px">
+        <span style="color:#C62828;min-width:44px;font-weight:500">Y: ${q.Y}</span>
+        <div style="flex:1;height:8px;border-radius:4px;background:#FCEBEB;overflow:hidden"><div style="height:8px;background:#C62828;width:${yPct}%"></div></div>
+        <span style="color:#888;min-width:32px">${yPct}%</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;font-size:13px">
+        <span style="color:#555;min-width:44px;font-weight:500">N: ${q.N}</span>
+        <div style="flex:1;height:8px;border-radius:4px;background:#f0f0ea;overflow:hidden"><div style="height:8px;background:#444;width:${nPct}%"></div></div>
+        <span style="color:#888;min-width:32px">${nPct}%</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function switchTab(tab){
+  ['participants','destinations','flow'].forEach(t=>{
+    document.getElementById('panel-'+t).style.display=t===tab?'block':'none';
+    document.getElementById('tab-'+t).className='tab'+(t===tab?' active':'');
+  });
+}
+
+function clearAll(){
+  if(confirm('Clear all participant data? This cannot be undone.')){ participants={}; save(); refreshDash(); }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+buildQInputs();
+renderQPreview();
+</script>
+</body>
+</html>
